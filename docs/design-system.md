@@ -11,6 +11,8 @@ ResonTune keeps its own React, TypeScript, routing, player, catalog, and API arc
 - Navigation is grouped around listening, personal music, and contribution.
 - Home shortcuts point to real ResonTune destinations; they do not fabricate catalog recommendations.
 - Translucent surfaces are limited to navigation/player chrome. Content cards use solid surfaces.
+- Material 3 Expressive motion uses native View Transitions for route/shared-element changes and Anime.js 4 for staggered page reveals and spring-based press feedback. The two layers have separate jobs to avoid double-animation.
+- Reduced-motion preferences bypass Anime.js choreography and keep route transitions immediate.
 
 ## Architecture boundary
 

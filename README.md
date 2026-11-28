@@ -157,7 +157,7 @@ rebuild needed.
 
 ## Stack
 
-React 19 · TypeScript · Vite · Inter · zustand · Express · Neon Postgres
+React 19 · TypeScript · Vite · Inter · Anime.js · zustand · Express · Neon Postgres
 (PGlite embedded in dev) · IndexedDB (idb) · Web Audio API ·
 Media Session API · PWA. No CSS framework - the visual system is
 hand-built (`src/styles/global.css`).

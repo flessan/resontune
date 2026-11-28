@@ -289,3 +289,19 @@ html[data-vt='player-collapse'] .player-sheet {
   }
   .context-menu, [role='menu'] { animation: none !important; }
 }
+
+
+/* Anime.js owns expressive press feedback. Remove competing CSS transforms. */
+.btn:active:not(:disabled),
+.icon-btn:active:not(:disabled),
+.nav-link:active,
+.tile:active,
+.track-row:active,
+.home-shortcut:active { transform: none !important; }
+
+/* Native View Transitions keep route morphs; Anime.js reveals content only. */
+.page-stage > .page > * { transform-origin: center top; }
+.youtube-video-card:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .page-stage > .page > * { opacity: 1 !important; transform: none !important; }
+}

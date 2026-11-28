@@ -6,12 +6,16 @@
  * `<html data-vt>` before React Router starts the View Transition, from
  * a capturing click listener and from popstate.
  */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { animatePageEntrance, installExpressivePressMotion } from '@/lib/expressiveMotion';
 import { useLocation } from 'react-router-dom';
 import { markNav, rememberPath } from '@/lib/motion';
 
 export function PageStage({ children }: { children: React.ReactNode }) {
   const location = useLocation();
+  const stageRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => installExpressivePressMotion(document), []);
 
   useEffect(() => {
     rememberPath(location.pathname);
@@ -46,8 +50,13 @@ export function PageStage({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!stageRef.current) return;
+    return animatePageEntrance(stageRef.current);
+  }, [location.pathname]);
+
   return (
-    <div className="page-stage" data-pathname={location.pathname}>
+    <div ref={stageRef} className="page-stage" data-pathname={location.pathname}>
       {children}
     </div>
   );

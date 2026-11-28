@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Link } from '@/components/AppLink';
 import { api } from '@/lib/api';
-import type { Track, Artist, Album, Playlist, MusicDiscoveryResponse } from '@/lib/types';
+import type { Track, Artist, Album, Playlist, MusicDiscoveryResponse, YouTubeSearchResponse, YouTubeSearchVideo } from '@/lib/types';
 import { TrackRow } from '@/components/TrackRow';
 import { ArtistTile, AlbumTile, PlaylistTile } from '@/components/Tiles';
 import { listLocalTracks } from '@/local/db';
@@ -28,14 +28,22 @@ export default function Search() {
   const [discoveryLoading, setDiscoveryLoading] = useState(false);
   const [discoveryError, setDiscoveryError] = useState<string | null>(null);
   const discoveryRequest = useRef(0);
+  const [youtube, setYoutube] = useState<YouTubeSearchResponse | null>(null);
+  const [youtubeLoading, setYoutubeLoading] = useState(false);
+  const [selectedYoutubeVideo, setSelectedYoutubeVideo] = useState<YouTubeSearchVideo | null>(null);
+  const youtubeRequest = useRef(0);
 
   useEffect(() => setInput(q), [q]);
 
   useEffect(() => {
     discoveryRequest.current += 1;
+    youtubeRequest.current += 1;
     setDiscovery(null);
     setDiscoveryError(null);
     setDiscoveryLoading(false);
+    setYoutube(null);
+    setYoutubeLoading(false);
+    setSelectedYoutubeVideo(null);
   }, [q]);
 
   const searchOtherSources = async (query = q) => {
@@ -84,6 +92,23 @@ export default function Search() {
     return () => { alive = false; clearTimeout(timer); };
   }, [q]);
 
+  const searchYouTube = async () => {
+    const term = q.trim();
+    if (term.length < 2) return;
+    const requestId = ++youtubeRequest.current;
+    setYoutubeLoading(true);
+    setYoutube(null);
+    setSelectedYoutubeVideo(null);
+    try {
+      const result = await api.get<YouTubeSearchResponse>('/discovery/youtube?q=' + encodeURIComponent(term));
+      if (requestId === youtubeRequest.current) setYoutube(result);
+    } catch {
+      if (requestId === youtubeRequest.current) setYoutube({ query: term, status: 'unavailable', videos: [] });
+    } finally {
+      if (requestId === youtubeRequest.current) setYoutubeLoading(false);
+    }
+  };
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setParams(input.trim() ? { q: input.trim() } : {});
@@ -125,14 +150,24 @@ export default function Search() {
             <strong>Looking beyond ResonTune?</strong>
             <p>Search public metadata and browse other music services from one place.</p>
           </div>
-          <button
-            type="button"
-            className="discovery-button"
-            onClick={() => void searchOtherSources(q)}
-            disabled={discoveryLoading}
-          >
-            {discoveryLoading ? <><span className="spin" /> Searching sources</> : 'Search other sources'}
-          </button>
+          <div className="discovery-actions">
+            <button
+              type="button"
+              className="discovery-button"
+              onClick={() => void searchOtherSources(q)}
+              disabled={discoveryLoading}
+            >
+              {discoveryLoading ? <><span className="spin" /> Searching sources</> : 'Search other sources'}
+            </button>
+            <button
+              type="button"
+              className="discovery-button discovery-button--youtube"
+              onClick={() => void searchYouTube()}
+              disabled={youtubeLoading}
+            >
+              {youtubeLoading ? <><span className="spin" /> Searching YouTube</> : 'Search YouTube'}
+            </button>
+          </div>
         </div>
       )}
 
@@ -210,6 +245,72 @@ export default function Search() {
             </section>
           </div>
           <p className="discovery-footnote">These are metadata and source links, not direct audio streams. Playback stays on the provider's official player unless a source explicitly permits direct playback.</p>
+        </section>
+      )}
+
+
+      {youtube && (
+        <section className="youtube-discovery" aria-label="YouTube video discovery">
+          <div className="section-head">
+            <div>
+              <h2 className="section-title">YouTube</h2>
+              <p className="section-note">Official video results. Playback stays in YouTube's embedded player.</p>
+            </div>
+            <span className="section-note">{youtube.status === 'ok' ? youtube.videos.length + ' videos' : ''}</span>
+          </div>
+          {youtube.status === 'not-configured' && (
+            <div className="youtube-empty" role="status">
+              <strong>YouTube search isn't configured yet</strong>
+              <p>Add a server-side <code>YOUTUBE_API_KEY</code> with YouTube Data API v3 enabled. The key is never sent to the browser.</p>
+            </div>
+          )}
+          {youtube.status === 'unavailable' && (
+            <div className="youtube-empty" role="status">
+              <strong>YouTube couldn't return results</strong>
+              <p>Check the API key and its quota, then try again. You can still open the official YouTube search page.</p>
+              <a href={'https://www.youtube.com/results?search_query=' + encodeURIComponent(youtube.query)} target="_blank" rel="noopener noreferrer">Open YouTube search</a>
+            </div>
+          )}
+          {selectedYoutubeVideo && (
+            <div className="youtube-player-panel">
+              <div className="youtube-player-copy">
+                <div>
+                  <strong>{selectedYoutubeVideo.title}</strong>
+                  <span>{selectedYoutubeVideo.channelTitle}</span>
+                </div>
+                <a href={selectedYoutubeVideo.url} target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
+              </div>
+              <div className="youtube-embed">
+                <iframe
+                  key={selectedYoutubeVideo.id}
+                  src={'https://www.youtube-nocookie.com/embed/' + selectedYoutubeVideo.id + '?playsinline=1&rel=0'}
+                  title={'YouTube video: ' + selectedYoutubeVideo.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
+                  loading="lazy"
+                />
+              </div>
+            </div>
+          )}
+          {youtube.status === 'ok' && youtube.videos.length > 0 && (
+            <div className="youtube-video-grid">
+              {youtube.videos.map((video) => (
+                <article className={'youtube-video-card' + (selectedYoutubeVideo?.id === video.id ? ' selected' : '')} key={video.id}>
+                  <button type="button" className="youtube-video-select" onClick={() => setSelectedYoutubeVideo(video)} aria-pressed={selectedYoutubeVideo?.id === video.id}>
+                    <img src={video.thumbnailUrl} alt="" loading="lazy" />
+                    <span className="youtube-video-title">{video.title}</span>
+                    <span className="youtube-video-channel">{video.channelTitle}</span>
+                    {video.publishedAt && <time dateTime={video.publishedAt}>{new Date(video.publishedAt).toLocaleDateString()}</time>}
+                  </button>
+                  <a href={video.url} target="_blank" rel="noopener noreferrer">Open on YouTube</a>
+                </article>
+              ))}
+            </div>
+          )}
+          {youtube.status === 'ok' && youtube.videos.length === 0 && (
+            <div className="youtube-empty"><strong>No embeddable videos found</strong><p>Try a different title, artist, or spelling.</p></div>
+          )}
         </section>
       )}
 

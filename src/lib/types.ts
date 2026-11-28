@@ -246,3 +246,19 @@ export interface MusicDiscoveryResponse {
   musicBrainz: { status: 'ok' | 'unavailable'; recordings: ExternalRecording[] };
   lastFm: { status: 'ok' | 'unavailable' | 'not-configured'; tracks: LastFmTrack[] };
 }
+
+export interface YouTubeSearchVideo {
+  id: string;
+  title: string;
+  channelTitle: string;
+  description: string;
+  publishedAt: string | null;
+  thumbnailUrl: string;
+  url: string;
+}
+
+export interface YouTubeSearchResponse {
+  query: string;
+  status: 'ok' | 'unavailable' | 'not-configured';
+  videos: YouTubeSearchVideo[];
+}

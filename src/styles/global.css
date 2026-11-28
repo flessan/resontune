@@ -3763,3 +3763,132 @@ h1.page-title, .detail-title, .profile-name, .ps-track-title, .section-title {
     transition: none !important;
   }
 }
+
+
+/* Expressive surface language: a wider shape scale, clear containment,
+   and motion reserved for deliberate interactions. */
+:root {
+  --shape-xl: 24px;
+  --shape-2xl: 30px;
+  --shape-3xl: 36px;
+  --dur-expressive: 420ms;
+  --ease-expressive: cubic-bezier(0.2, 0, 0, 1);
+}
+.home-shortcut, .discovery-action, .discovery-panel, .youtube-discovery {
+  border-radius: var(--shape-xl);
+}
+.discovery-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.discovery-button--youtube { background: var(--primary); color: var(--on-primary); }
+.discovery-button--youtube:hover { background: color-mix(in srgb, var(--primary) 88%, var(--on-surface)); }
+.youtube-discovery {
+  margin: 22px 0;
+  padding: clamp(16px, 2.5vw, 24px);
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-container-low);
+}
+.youtube-discovery .section-head { margin-top: 0; align-items: center; }
+.youtube-discovery .section-note { color: var(--on-surface-muted); }
+.youtube-video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+}
+.youtube-video-card {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 20px;
+  background: var(--surface-container-lowest);
+  transition: border-color var(--dur-quick) var(--ease-standard), background var(--dur-quick) var(--ease-standard), box-shadow var(--dur-quick) var(--ease-standard);
+}
+.youtube-video-card.selected { border-color: var(--primary); background: var(--accent-soft); box-shadow: var(--elev-1); }
+.youtube-video-select {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.youtube-video-select img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 14px;
+  background: var(--surface-container-high);
+}
+.youtube-video-title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--on-surface);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.youtube-video-channel, .youtube-video-select time {
+  overflow: hidden;
+  color: var(--on-surface-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.youtube-video-card > a, .youtube-empty > a {
+  display: inline-flex;
+  margin: 10px 0 2px;
+  color: var(--primary);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.youtube-video-card > a:hover, .youtube-empty > a:hover { text-decoration: underline; }
+.youtube-player-panel {
+  margin: 0 0 18px;
+  padding: 12px;
+  border-radius: 22px;
+  background: var(--surface-container);
+}
+.youtube-player-copy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 4px 12px;
+}
+.youtube-player-copy > div { display: grid; min-width: 0; gap: 3px; }
+.youtube-player-copy strong {
+  overflow: hidden;
+  color: var(--on-surface);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.youtube-player-copy span { color: var(--on-surface-muted); font-size: 12px; }
+.youtube-player-copy > a { flex: none; color: var(--primary); font-size: 12px; font-weight: 650; }
+.youtube-embed {
+  width: 100%;
+  max-width: 960px;
+  min-height: 200px;
+  aspect-ratio: 16 / 9;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #000;
+}
+.youtube-embed iframe { display: block; width: 100%; height: 100%; min-height: 200px; border: 0; }
+.youtube-empty { display: grid; gap: 5px; padding: 16px; border-radius: 18px; background: var(--surface-container); }
+.youtube-empty strong { color: var(--on-surface); font-size: 13px; }
+.youtube-empty p { color: var(--on-surface-muted); font-size: 12px; line-height: 1.55; }
+@media (max-width: 520px) {
+  .youtube-player-panel { padding: 8px; border-radius: 18px; }
+  .youtube-embed { border-radius: 12px; }
+  .youtube-player-copy { align-items: flex-start; }
+  .youtube-player-copy > a { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .youtube-video-card, .youtube-video-select, .home-shortcut, .discovery-button { transition: none !important; }
+}
