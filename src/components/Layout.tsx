@@ -13,7 +13,7 @@ import { armSharedElement, usePresence, vtName, vtNavigateOptions } from '@/lib/
 import {
   IconHome, IconSearch, IconLibrary, IconMic, IconDisc, IconMenu, IconClose,
   IconSubmit, IconUser, IconSettings, IconShield, IconWave, IconGitHub,
-  IconPlaylist, IconHeart, IconQueue, IconFlow,
+  IconPlaylist, IconHeart, IconQueue, IconFlow, IconUpload,
 } from './Icons';
 import { ContextMenuRoot } from '@/contextmenu/ContextMenuRoot';
 import { DialogHost } from './DialogHost';
@@ -53,6 +53,11 @@ export function Layout() {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        document.getElementById('global-search')?.focus();
+        return;
+      }
       /* Flow owns the keyboard while a session is on the playfield. */
       if (document.body.dataset.flow === 'play' || document.body.dataset.flow === 'paused') return;
       if (location.pathname === '/game' && (e.code === 'Space' || e.key === 'ArrowRight' || e.key === 'ArrowLeft')) return;
@@ -123,17 +128,27 @@ export function Layout() {
     <>
       <NavLink to="/" className={nav} end title="Home"><IconHome width={18} height={18} /><span>Home</span></NavLink>
       <NavLink to="/discover" className={nav} title="Discover"><IconSearch width={18} height={18} /><span>Discover</span></NavLink>
+      <NavLink to="/radio" className={nav} title="Radio"><IconWave width={18} height={18} /><span>Radio</span></NavLink>
       <NavLink to="/originals" className={nav} title="Originals"><IconDisc width={18} height={18} /><span>Originals</span></NavLink>
       <NavLink to="/community" className={nav} title="Community"><IconMic width={18} height={18} /><span>Community</span></NavLink>
-      <NavLink to="/radio" className={nav} title="Radio"><IconWave width={18} height={18} /><span>Radio</span></NavLink>
       <NavLink to="/game" className={nav} title="Flow"><IconFlow width={18} height={18} /><span>Flow</span></NavLink>
+    </>
+  );
+
+  const libraryNav = (
+    <>
       <NavLink
         to="/playlists"
-        title="Library"
-        className={({ isActive }) => `nav-link ${isActive || inLibrary(location.pathname) ? 'active' : ''}`}
+        title="Playlists"
+        className={({ isActive }) => `nav-link ${isActive || location.pathname.startsWith('/playlist/') ? 'active' : ''}`}
       >
-        <IconLibrary width={18} height={18} /><span>Library</span>
+        <IconPlaylist width={18} height={18} /><span>Playlists</span>
       </NavLink>
+      <NavLink to="/favorites" className={nav} title="Favorites"><IconHeart width={18} height={18} /><span>Favorites</span></NavLink>
+      <NavLink to="/history" className={nav} title="History"><IconQueue width={18} height={18} /><span>History</span></NavLink>
+      <NavLink to="/library" className={nav} title="Local music"><IconLibrary width={18} height={18} /><span>Local music</span></NavLink>
+      <NavLink to="/artists" className={nav} title="Artists"><IconMic width={18} height={18} /><span>Artists</span></NavLink>
+      <NavLink to="/albums" className={nav} title="Albums"><IconDisc width={18} height={18} /><span>Albums</span></NavLink>
     </>
   );
 
@@ -152,6 +167,9 @@ export function Layout() {
 
         {primaryNav}
 
+        <div className="nav-section"><span>Your music</span></div>
+        {libraryNav}
+
         <div className="nav-section"><span>Create</span></div>
         <NavLink to="/submit" className={nav} title="Release music"><IconSubmit width={18} height={18} /><span>Release music</span></NavLink>
         {(user?.role === 'moderator' || user?.role === 'admin') && (
@@ -162,6 +180,14 @@ export function Layout() {
         )}
 
         <div style={{ flex: 1 }} />
+
+        <NavLink to="/library" className="sidebar-import" title="Import local music">
+          <span className="sidebar-import__icon"><IconUpload width={18} height={18} /></span>
+          <span className="sidebar-import__copy">
+            <strong>Import music</strong>
+            <small>Stored on this device</small>
+          </span>
+        </NavLink>
 
         <NavLink to="/settings" className={nav} title="Settings"><IconSettings width={18} height={18} /><span>Settings</span></NavLink>
         {user ? (
@@ -203,10 +229,7 @@ export function Layout() {
         </div>
         {primaryNav}
         <div className="nav-section"><span>Your music</span></div>
-        <NavLink to="/playlists" className={nav}><IconPlaylist width={18} height={18} /><span>Playlists</span></NavLink>
-        <NavLink to="/favorites" className={nav}><IconHeart width={18} height={18} /><span>Favorites</span></NavLink>
-        <NavLink to="/history" className={nav}><IconQueue width={18} height={18} /><span>History</span></NavLink>
-        <NavLink to="/library" className={nav}><IconUser width={18} height={18} /><span>Local music</span></NavLink>
+        {libraryNav}
         {user && (
           <NavLink to={`/u/${user.handle}`} className={nav}>
             <Avatar src={user.avatarThumbUrl ?? user.avatarUrl} name={user.displayName} size={18} />

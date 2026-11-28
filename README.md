@@ -110,6 +110,7 @@ production execute identical DDL.
 | Doc | Contents |
 | --- | --- |
 | [docs/architecture.md](docs/architecture.md) | Domain boundaries, data flow, player/visualizer design |
+| [docs/design-system.md](docs/design-system.md) | Interface tokens, navigation, typography, and visual direction |
 | [docs/database.md](docs/database.md) | Schema, migrations, relations, storage migration path |
 | [docs/catalog-model.md](docs/catalog-model.md) | Provenance, rights model, content states, collections, roles |
 | [docs/profiles-and-catalog-admin.md](docs/profiles-and-catalog-admin.md) | Member profiles, ImgBB avatars, the admin catalog manager |
@@ -156,7 +157,7 @@ rebuild needed.
 
 ## Stack
 
-React 19 · TypeScript · Vite · zustand · Express · Neon Postgres
+React 19 · TypeScript · Vite · Inter · zustand · Express · Neon Postgres
 (PGlite embedded in dev) · IndexedDB (idb) · Web Audio API ·
 Media Session API · PWA. No CSS framework - the visual system is
 hand-built (`src/styles/global.css`).

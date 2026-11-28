@@ -12,7 +12,7 @@ import { TrackRow } from '@/components/TrackRow';
 import { OriginalBadge } from '@/components/Provenance';
 import { usePlayer } from '@/player/store';
 import { trackToQueueItem } from '@/providers';
-import { IconPlay } from '@/components/Icons';
+import { IconPlay, IconSearch, IconWave, IconLibrary, IconDisc } from '@/components/Icons';
 import { api } from '@/lib/api';
 import { toast } from '@/stores/toast';
 import { useAuth } from '@/stores/auth';
@@ -30,6 +30,30 @@ interface HomeData {
   newReleases: Album[];
   risingArtists: Artist[];
   communityPicks: Track[];
+}
+
+
+function HomeShortcuts() {
+  const shortcuts = [
+    { to: '/discover', title: 'Discover', detail: 'Explore the catalog', Icon: IconSearch },
+    { to: '/radio', title: 'Radio', detail: 'Keep the music going', Icon: IconWave },
+    { to: '/library', title: 'Your library', detail: 'Files on this device', Icon: IconLibrary },
+    { to: '/originals', title: 'Originals', detail: 'ResonTune releases', Icon: IconDisc },
+  ];
+
+  return (
+    <nav className="home-shortcuts" aria-label="Quick destinations">
+      {shortcuts.map(({ to, title, detail, Icon }) => (
+        <Link key={to} to={to} className="home-shortcut">
+          <span className="home-shortcut__icon"><Icon width={19} height={19} /></span>
+          <span className="home-shortcut__copy">
+            <strong>{title}</strong>
+            <small>{detail}</small>
+          </span>
+        </Link>
+      ))}
+    </nav>
+  );
 }
 
 export default function Home() {
@@ -73,6 +97,8 @@ export default function Home() {
     return (
       <div className="page">
         <Greeting />
+      <HomeShortcuts />
+        <HomeShortcuts />
         <div className="loading-page"><span className="spin" /></div>
       </div>
     );
@@ -81,6 +107,7 @@ export default function Home() {
     return (
       <div className="page">
         <Greeting />
+        <HomeShortcuts />
         <div className="empty"><h3>Couldn't load the catalog</h3><p>{error}</p></div>
       </div>
     );
