@@ -297,7 +297,7 @@ html[data-vt='player-collapse'] .player-sheet {
 .nav-link:active,
 .tile:active,
 .track-row:active,
-.home-shortcut:active { transform: none !important; }
+.home-shortcut:active { transform: none; }
 
 /* Native View Transitions keep route morphs; Anime.js reveals content only. */
 .page-stage > .page > * { transform-origin: center top; }
