@@ -49,8 +49,20 @@ abstraction; extend the `Resolution` union instead.
 The web Search page can query `/api/discovery/search?q=...`. The API returns
 normalized metadata from the public MusicBrainz recording API and, when
 configured, Last.fm track search. Results link to the original metadata record;
-they are not converted into playable stream URLs. The page also provides
-search links for YouTube Music, SoundCloud, Bandcamp, YouTube, Last.fm, Discogs and Genius.
+they are not converted into playable stream URLs.
+
+YouTube is a separate, opt-in integration at `/api/discovery/youtube?q=...`.
+It uses the official YouTube Data API v3 `search.list` endpoint and asks only
+for embeddable video results. Set the server-side `YOUTUBE_API_KEY`; never
+prefix it with `VITE_`. Searches are user-triggered and cached for five
+minutes because the Search endpoint has a separate daily quota. Choosing a
+result opens YouTube's official privacy-enhanced embed, not an audio stream.
+The persistent ResonTune player does not pretend an embedded video is an
+HTMLAudioElement source.
+
+The page continues to provide official search links for YouTube Music,
+SoundCloud, Bandcamp, Last.fm, Discogs and Genius. Providers without an
+approved public search API remain links until a supported integration exists.
 
 Last.fm is optional and uses the server-side `LASTFM_API_KEY` variable. Do
 not put this key in a `VITE_*` variable. Without it, ordinary ResonTune

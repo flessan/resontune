@@ -26,6 +26,7 @@ Production as appropriate):
 | `AUDIO_CDN_BASE` | public-to-function | CDN/object URL prefix for approved object keys |
 | `NEON_API_KEY`, `NEON_PROJECT_ID`, `NEON_BRANCH_ID` | secrets | optional server-side Neon Auth identity deletion |
 | `IMGBB_API_KEY` | secret | optional server-side avatar upload |
+| `YOUTUBE_API_KEY` | secret | optional official YouTube Data API v3 search; never expose to the browser |
 | `COMMUNITY_DISCORD_URL`, `COMMUNITY_TELEGRAM_URL`, `COMMUNITY_WHATSAPP_URL` | function | optional site config |
 | `GITHUB_SPONSORS_URL`, `SOCIABUZZ_URL`, `QRIS_IMAGE_URL`, `REPO_URL` | function | optional support/about links |
 

@@ -1,5 +1,5 @@
 import { ApiError, body, database, env, json, pagination, pathParts, publicUser, run, session, type Handler, type PagesContext } from '../_shared';
-import { searchMusicDiscovery } from '../../shared/music-discovery.ts';
+import { searchMusicDiscovery, searchYouTube } from '../../shared/music-discovery.ts';
 
 const TRACK_SQL = `t.id,t.slug,t.title,t.track_no,t.duration_seconds,t.artwork_url,t.description,t.rights_holder,t.credits,t.play_count,t.like_count,t.created_at,t.source_type,t.attribution_text,t.territory,a.id artist_id,a.slug artist_slug,a.name artist_name,al.id album_id,al.slug album_slug,al.title album_title,al.artwork_url album_artwork`;
 function track(row: any) { return { id: row.id, slug: row.slug, title: row.title, trackNo: row.track_no, duration: row.duration_seconds, artworkUrl: row.artwork_url ?? row.album_artwork, description: row.description, rightsHolder: row.rights_holder, credits: row.credits, playCount: Number(row.play_count ?? 0), likeCount: Number(row.like_count ?? 0), createdAt: row.created_at, sourceType: row.source_type, attributionText: row.attribution_text, territory: row.territory, artist: { id: row.artist_id, slug: row.artist_slug, name: row.artist_name }, album: row.album_id ? { id: row.album_id, slug: row.album_slug, title: row.album_title, artworkUrl: row.album_artwork } : null }; }
@@ -21,6 +21,11 @@ async function handle(c: PagesContext): Promise<Response> {
     const query = new URL(c.request.url).searchParams.get('q') || '';
     const result = await searchMusicDiscovery(query, { lastFmApiKey: env(c, 'LASTFM_API_KEY') });
     return json(result, 200, { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=60' });
+  }
+  if (root === 'discovery' && action === 'youtube' && m === 'GET') {
+    const query = new URL(c.request.url).searchParams.get('q') || '';
+    const result = await searchYouTube(query, { youtubeApiKey: env(c, 'YOUTUBE_API_KEY') });
+    return json(result, 200, { 'Cache-Control': 'public, max-age=300, stale-while-revalidate=900' });
   }
   if (root === 'tracks' && action && m === 'GET') { const rows = await tracks(c, 'AND t.slug=$1', [action], 1, 0); if (!rows[0]) throw new ApiError(404, 'Track not found.'); const sql=await database(c.env),t:any=rows[0]; const [links,lyrics,related,more]=await Promise.all([sql.query(`SELECT provider,label,url FROM entity_links WHERE entity_kind='track' AND entity_id=$1 ORDER BY position`,[t.id]),sql.query(`SELECT body,kind FROM lyrics WHERE track_id=$1`,[t.id]),tracks(c,'AND t.artist_id=$1 AND t.id<>$2',[t.artist.id,t.id],6,0),tracks(c,'AND t.artist_id=$1 AND t.id<>$2',[t.artist.id,t.id],6,0)]); return json({track:{...t,links,lyrics:lyrics[0]??null},related,moreFromArtist:more}); }
   if (root === 'tracks' && action && id === 'play' && m === 'POST') { const sql=await database(c.env); await sql.query(`UPDATE tracks SET play_count=play_count+1 WHERE id=$1 AND status='published'`,[action]); const identity=await session(c); if(identity) await sql.query(`INSERT INTO play_history(id,user_id,track_id) VALUES($1,$2,$3)`,[crypto.randomUUID(),identity.id,action]); await sql.query(`INSERT INTO play_events(id,track_id) VALUES($1,$2)`,[crypto.randomUUID(),action]); return json({ok:true}); }

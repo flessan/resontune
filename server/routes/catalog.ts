@@ -6,7 +6,7 @@ import { Router } from 'express';
 import { getDb, uuid } from '../db/index.ts';
 import { asyncRoute, pagination, HttpError, isDeletedAccountViolation } from '../util/http.ts';
 import { listLinks } from '../db/links.ts';
-import { searchMusicDiscovery } from '../services/music-discovery.ts';
+import { searchMusicDiscovery, searchYouTube } from '../services/music-discovery.ts';
 
 /* ------------------------------ serialization ----------------------------- */
 
@@ -574,6 +574,17 @@ export function catalogRouter(): Router {
       const q = String(req.query.q ?? '').trim().slice(0, 80);
       const result = await searchMusicDiscovery(q, { lastFmApiKey: process.env.LASTFM_API_KEY });
       res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+      res.json(result);
+    }),
+  );
+
+  /** Official, user-triggered YouTube discovery. */
+  r.get(
+    '/discovery/youtube',
+    asyncRoute(async (req, res) => {
+      const q = String(req.query.q ?? '').trim().slice(0, 80);
+      const result = await searchYouTube(q, { youtubeApiKey: process.env.YOUTUBE_API_KEY });
+      res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=900');
       res.json(result);
     }),
   );

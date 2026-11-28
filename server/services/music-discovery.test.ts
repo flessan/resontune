@@ -5,6 +5,7 @@ import {
   normalizeMusicBrainzRecording,
   resetMusicDiscoveryForTests,
   searchMusicDiscovery,
+  searchYouTube,
 } from './music-discovery.ts';
 
 afterEach(() => {
@@ -73,5 +74,58 @@ describe('multi-source music discovery', () => {
     expect(response.musicBrainz).toMatchObject({ status: 'ok', recordings: [{ title: 'Song' }] });
     expect(response.lastFm).toEqual({ status: 'unavailable', tracks: [] });
     expect(response.sources).toHaveLength(7);
+  });
+});
+
+
+describe('official YouTube discovery', () => {
+  it('returns a setup state without a network request when no API key exists', async () => {
+    const fetcher = vi.fn() as unknown as typeof fetch;
+    const result = await searchYouTube('night drive', { fetcher });
+    expect(result).toEqual({ query: 'night drive', status: 'not-configured', videos: [] });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('requests embeddable videos and normalizes only valid video IDs', async () => {
+    const fetcher = vi.fn(async (input: string | URL) => {
+      const url = new URL(String(input));
+      expect(url.origin + url.pathname).toBe('https://www.googleapis.com/youtube/v3/search');
+      expect(url.searchParams.get('type')).toBe('video');
+      expect(url.searchParams.get('videoEmbeddable')).toBe('true');
+      expect(url.searchParams.get('safeSearch')).toBe('strict');
+      expect(url.searchParams.get('regionCode')).toBe('ID');
+      expect(url.searchParams.get('key')).toBe('server-secret');
+      return Response.json({ items: [
+        { id: { videoId: 'Abcdef_1234' }, snippet: {
+          title: ' Example song ', channelTitle: ' Example artist ', description: 'official audio',
+          publishedAt: '2025-04-03T12:00:00Z',
+          thumbnails: { high: { url: 'https://i.ytimg.com/vi/Abcdef_1234/hqdefault.jpg' } },
+        } },
+        { id: { videoId: 'not-a-valid-id' }, snippet: { title: 'Not a video result' } },
+      ] });
+    }) as unknown as typeof fetch;
+
+    const result = await searchYouTube('night drive', { youtubeApiKey: 'server-secret', fetcher });
+    expect(result.status).toBe('ok');
+    expect(result.videos).toEqual([{
+      id: 'Abcdef_1234', title: 'Example song', channelTitle: 'Example artist',
+      description: 'official audio', publishedAt: '2025-04-03T12:00:00.000Z',
+      thumbnailUrl: 'https://i.ytimg.com/vi/Abcdef_1234/hqdefault.jpg',
+      url: 'https://www.youtube.com/watch?v=Abcdef_1234',
+    }]);
+  });
+
+  it('uses a trusted thumbnail fallback and caches successful searches', async () => {
+    const fetcher = vi.fn(async () => Response.json({
+      items: [{ id: { videoId: 'Abcdef_1234' }, snippet: {
+        title: 'Song', channelTitle: 'Artist',
+        thumbnails: { high: { url: 'http://example.invalid/bad.jpg' } },
+      } }],
+    })) as unknown as typeof fetch;
+    const first = await searchYouTube('cached query', { youtubeApiKey: 'key', fetcher });
+    const second = await searchYouTube('cached query', { youtubeApiKey: 'key', fetcher });
+    expect(first.videos[0].thumbnailUrl).toBe('https://i.ytimg.com/vi/Abcdef_1234/mqdefault.jpg');
+    expect(second.videos).toEqual(first.videos);
+    expect(fetcher).toHaveBeenCalledOnce();
   });
 });

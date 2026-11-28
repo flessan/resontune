@@ -17,6 +17,13 @@ export interface MusicDiscoveryResponse {
   musicBrainz: { status: 'ok' | 'unavailable'; recordings: ExternalRecording[] };
   lastFm: { status: 'ok' | 'unavailable' | 'not-configured'; tracks: LastFmTrack[] };
 }
+export interface YouTubeSearchVideo {
+  id: string; title: string; channelTitle: string; description: string;
+  publishedAt: string | null; thumbnailUrl: string; url: string;
+}
+export interface YouTubeSearchResponse {
+  query: string; status: 'ok' | 'unavailable' | 'not-configured'; videos: YouTubeSearchVideo[];
+}
 interface MusicBrainzRecording {
   id?: string; title?: string; length?: number;
   'artist-credit'?: Array<{ name?: string; joinphrase?: string; artist?: { name?: string } } | string>;
@@ -28,7 +35,7 @@ interface LastFmPayload {
   image?: Array<{ '#text'?: string }>; album?: { title?: string };
 }
 interface CacheEntry { expiresAt: number; value: MusicDiscoveryResponse }
-interface Options { lastFmApiKey?: string; fetcher?: typeof fetch }
+interface Options { lastFmApiKey?: string; youtubeApiKey?: string; fetcher?: typeof fetch }
 const cache = new Map<string, CacheEntry>();
 const CACHE_TTL_MS = 45_000;
 let musicBrainzQueue: Promise<unknown> = Promise.resolve();
@@ -164,6 +171,103 @@ export async function searchMusicDiscovery(rawQuery: string, options: Options = 
   return result;
 }
 
+
+/* YouTube discovery uses the official Data API only. */
+const youtubeCache = new Map<string, { expiresAt: number; value: YouTubeSearchResponse }>();
+const YOUTUBE_CACHE_TTL_MS = 5 * 60 * 1000;
+
+interface YouTubeApiItem {
+  id?: { videoId?: string };
+  snippet?: {
+    title?: string; channelTitle?: string; description?: string; publishedAt?: string;
+    thumbnails?: Record<string, { url?: string }>;
+  };
+}
+
+function youtubeThumbnail(item: YouTubeApiItem, videoId: string): string {
+  const choices = item.snippet?.thumbnails ?? {};
+  for (const key of ['maxres', 'high', 'medium', 'default']) {
+    const raw = choices[key]?.url;
+    if (!raw) continue;
+    try {
+      const url = new URL(raw);
+      if (url.protocol === 'https:' && (url.hostname === 'i.ytimg.com' || url.hostname.endsWith('.ytimg.com'))) return url.toString();
+    } catch { /* Try the next thumbnail. */ }
+  }
+  return 'https://i.ytimg.com/vi/' + videoId + '/mqdefault.jpg';
+}
+
+/** Explicit, cached, metadata-only search through YouTube Data API v3. */
+export async function searchYouTube(rawQuery: string, options: Options = {}): Promise<YouTubeSearchResponse> {
+  const query = rawQuery.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const apiKey = options.youtubeApiKey?.trim() ?? '';
+  if (!apiKey) return { query, status: 'not-configured', videos: [] };
+  if (query.length < 2) return { query, status: 'ok', videos: [] };
+
+  const cacheKey = query.toLocaleLowerCase('en-US');
+  const cached = youtubeCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return { ...cached.value, query };
+
+  const url = new URL('https://www.googleapis.com/youtube/v3/search');
+  url.searchParams.set('part', 'snippet');
+  url.searchParams.set('type', 'video');
+  url.searchParams.set('videoEmbeddable', 'true');
+  url.searchParams.set('safeSearch', 'strict');
+  url.searchParams.set('regionCode', 'ID');
+  url.searchParams.set('relevanceLanguage', 'id');
+  url.searchParams.set('order', 'relevance');
+  url.searchParams.set('maxResults', '12');
+  url.searchParams.set('q', query);
+  url.searchParams.set('key', apiKey);
+
+  const fetcher = options.fetcher ?? fetch;
+  let value: YouTubeSearchResponse;
+  try {
+    const response = await fetcher(url.toString(), {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) throw new Error('YouTube Data API request failed.');
+    const payload = await response.json() as { items?: YouTubeApiItem[] };
+    const seen = new Set<string>();
+    const videos = (payload.items ?? []).flatMap((item): YouTubeSearchVideo[] => {
+      const id = String(item.id?.videoId ?? '').trim();
+      const snippet = item.snippet;
+      const title = String(snippet?.title ?? '').replace(/\s+/g, ' ').trim();
+      if (!/^[A-Za-z0-9_-]{11}$/.test(id) || !title || seen.has(id)) return [];
+      seen.add(id);
+      const publishedAt = typeof snippet?.publishedAt === 'string' && Number.isFinite(Date.parse(snippet.publishedAt))
+        ? new Date(snippet.publishedAt).toISOString() : null;
+      return [{
+        id,
+        title,
+        channelTitle: String(snippet?.channelTitle ?? 'YouTube creator').replace(/\s+/g, ' ').trim().slice(0, 120),
+        description: String(snippet?.description ?? '').replace(/\s+/g, ' ').trim().slice(0, 360),
+        publishedAt,
+        thumbnailUrl: youtubeThumbnail(item, id),
+        url: 'https://www.youtube.com/watch?v=' + id,
+      }];
+    });
+    value = { query, status: 'ok', videos };
+  } catch {
+    value = { query, status: 'unavailable', videos: [] };
+  }
+
+  youtubeCache.set(cacheKey, {
+    expiresAt: Date.now() + (value.status === 'ok' ? YOUTUBE_CACHE_TTL_MS : 30_000),
+    value,
+  });
+  while (youtubeCache.size > 100) {
+    const first = youtubeCache.keys().next().value;
+    if (!first) break;
+    youtubeCache.delete(first);
+  }
+  return value;
+}
+
 export function resetMusicDiscoveryForTests(): void {
-  cache.clear(); musicBrainzQueue = Promise.resolve(); lastMusicBrainzRequestAt = 0;
+  cache.clear();
+  youtubeCache.clear();
+  musicBrainzQueue = Promise.resolve();
+  lastMusicBrainzRequestAt = 0;
 }
