@@ -3871,6 +3871,7 @@ h1.page-title, .detail-title, .profile-name, .ps-track-title, .section-title {
 .youtube-player-copy > a { flex: none; color: var(--primary); font-size: 12px; font-weight: 650; }
 .youtube-embed {
   width: 100%;
+  min-width: 200px;
   max-width: 960px;
   min-height: 200px;
   aspect-ratio: 16 / 9;
@@ -3891,4 +3892,13 @@ h1.page-title, .detail-title, .profile-name, .ps-track-title, .section-title {
 }
 @media (prefers-reduced-motion: reduce) {
   .youtube-video-card, .youtube-video-select, .home-shortcut, .discovery-button { transition: none !important; }
+}
+
+
+/* Expressive controls use the familiar full-pill action shape. */
+.btn.primary,
+.discovery-button {
+  min-height: 40px;
+  border-radius: var(--shape-full);
+  padding-inline: 20px;
 }
